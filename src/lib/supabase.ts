@@ -5,7 +5,7 @@ const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 
 export const supabaseConfigured = Boolean(url && key)
 
-const supabaseUrl = url ?? 'http://localhost'
+const supabaseUrl = url ?? 'https://anvaluxury.com'
 const supabaseKey = key ?? 'missing'
 
 // Սովորական օգտատերերի առանձին session
