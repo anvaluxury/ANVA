@@ -21,7 +21,8 @@ export default function AuthPage({ lang }: { lang: Lang }) {
   const [mode, setMode] = useState<Mode>('login')
   const [f, setF] = useState({ first: '', last: '', phone: '', email: '', pw: '' })
   const [show, setShow] = useState(false); const [remember, setRem] = useState(true); const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState<Msg>(null); const [errs, setErrs] = useState<Errs>({}); const [done, setDone] = useState<null | 'in' | 'mail'>(null)
+  const [msg, setMsg] = useState<Msg>(null); const [errs, setErrs] = useState<Errs>({}); const [done, setDone] = useState<null | 'in' | 'verify'>(null)
+  const [pendingEmail, setPendingEmail] = useState(''); const [otp, setOtp] = useState('')
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => { setF(s => ({ ...s, [k]: e.target.value })); if (errs[k]) setErrs(x => ({ ...x, [k]: undefined })) }
 
   useEffect(() => { setSeo({ title: `ANVA — ${t(lang, 'login')}`, lang, noindex: true }) }, [lang])
@@ -59,12 +60,38 @@ export default function AuthPage({ lang }: { lang: Lang }) {
         if (error) return setMsg({ kind: 'error', key: /registered|exists/i.test(error.message) ? 'err_exists' : /password/i.test(error.message) ? 'err_pw_short' : 'err_signup' })
         // Supabase answers with an empty identities list for an already-registered email (when confirmation is on)
         if (!data.session && data.user && data.user.identities?.length === 0) return setMsg({ kind: 'error', key: 'err_exists' })
-        setDone(data.session ? 'in' : 'mail'); return
+        if (data.session) {
+          // A session here means Supabase email confirmation is disabled.
+          // Never let registration bypass the email-code verification step.
+          await supabase.auth.signOut()
+          return setMsg({ kind: 'error', key: 'err_signup' })
+        }
+        setPendingEmail(email); setOtp(''); setDone('verify'); return
       }
       setRemember(remember)
       const { error } = await supabase.auth.signInWithPassword({ email, password: f.pw })
       if (error) return setMsg({ kind: 'error', key: 'err_invalid' })
       setDone('in')
+    } catch { setMsg({ kind: 'error', key: 'err_network' }) } finally { setBusy(false) }
+  }
+
+  const verifyEmailCode = async (e: FormEvent) => {
+    e.preventDefault(); setMsg(null)
+    const token = otp.replace(/\D/g, '').slice(0, 6)
+    if (token.length !== 6) return setMsg({ kind: 'error', key: 'err_required' })
+    setBusy(true)
+    try {
+      const { error } = await supabase.auth.verifyOtp({ email: pendingEmail, token, type: 'signup' })
+      if (error) { setMsg({ kind: 'error', key: 'err_invalid' }); return }
+      setDone('in')
+    } catch { setMsg({ kind: 'error', key: 'err_network' }) } finally { setBusy(false) }
+  }
+
+  const resendEmailCode = async () => {
+    setBusy(true); setMsg(null)
+    try {
+      const { error } = await supabase.auth.resend({ type: 'signup', email: pendingEmail })
+      setMsg(error ? { kind: 'error', key: 'err_network' } : { kind: 'ok', key: 'check_mail' })
     } catch { setMsg({ kind: 'error', key: 'err_network' }) } finally { setBusy(false) }
   }
 
@@ -96,10 +123,20 @@ export default function AuthPage({ lang }: { lang: Lang }) {
           <Link to={`/${lang}`} aria-label="ANVA LUXURY"><img className="auth-logo" src={assets.branding.logo} alt="ANVA LUXURY" /></Link>
           {done && !preview ? (
             <div className="auth-done" role="status">
-              <h1>{done === 'in' ? T('ok_login') : T('check_mail')}</h1>
-              {done === 'mail' && <p>{T('ok_register')}</p>}
-              <Link className="btn-dark" to={`/${lang}`}>{T('continue_store')}</Link>
-              {done === 'mail' && <button className="link" onClick={() => { setDone(null); setMode('login') }}>{T('login')}</button>}
+              {done === 'in' ? <>
+                <h1>{T('ok_login')}</h1>
+                <Link className="btn-dark" to={`/${lang}`}>{T('continue_store')}</Link>
+              </> : <>
+                <h1>{lang === 'hy' ? 'Հաստատեք էլ․ փոստը' : lang === 'ru' ? 'Подтвердите почту' : 'Verify your email'}</h1>
+                <p>{lang === 'hy' ? `6-նիշ հաստատման կոդն ուղարկվել է ${pendingEmail} հասցեին։` : lang === 'ru' ? `6-значный код отправлен на ${pendingEmail}.` : `A 6-digit code was sent to ${pendingEmail}.`}</p>
+                <form onSubmit={verifyEmailCode} className="verify-form">
+                  <label className="field"><span className="ic"><Mail size={19} /></span><input value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" aria-label="6-digit verification code" disabled={busy} /></label>
+                  {msg && <p role="alert" className={`msg ${msg.kind}`}>{T(msg.key)}</p>}
+                  <button className="btn-dark wide-btn" disabled={busy || otp.length !== 6}>{busy ? T('loading') : lang === 'hy' ? 'Հաստատել կոդը' : lang === 'ru' ? 'Подтвердить код' : 'Verify code'}</button>
+                </form>
+                <button className="link" type="button" onClick={resendEmailCode} disabled={busy}>{lang === 'hy' ? 'Ուղարկել նոր կոդ' : lang === 'ru' ? 'Отправить код повторно' : 'Resend code'}</button>
+                <button className="link" type="button" onClick={() => { setDone(null); setMode('login'); setMsg(null) }}>{T('login')}</button>
+              </>}
             </div>
           ) : (
             <form ref={formRef} onSubmit={submit} noValidate>

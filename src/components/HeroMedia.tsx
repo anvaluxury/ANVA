@@ -14,6 +14,7 @@ export default function HeroMedia({ onHas }: { onHas?: (has: boolean) => void })
   const [legacy, setLegacy] = useState<Legacy | null>(null)
   const [i, setI] = useState(0)
   const vids = useRef<(HTMLVideoElement | null)[]>([])
+  const touchX = useRef<number | null>(null)
   const reduce = useRef(typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches)
 
   useEffect(() => {
@@ -43,7 +44,22 @@ export default function HeroMedia({ onHas }: { onHas?: (has: boolean) => void })
 
   const activeLayout = cur ? media.get('hero-media', cur.path) : undefined
   return (
-    <div className="hero-media" style={activeLayout?.aspect ? { aspectRatio: activeLayout.aspect, height: 'auto', maxHeight: '100%' } : undefined}>
+    <div
+      className="hero-media"
+      onTouchStart={e => {
+        touchX.current = e.touches[0]?.clientX ?? null
+      }}
+      onTouchEnd={e => {
+        if (touchX.current === null || n < 2) return
+        const endX = e.changedTouches[0]?.clientX
+        if (typeof endX === 'number') {
+          const delta = endX - touchX.current
+          if (Math.abs(delta) > 45) go(delta < 0 ? 1 : -1)
+        }
+        touchX.current = null
+      }}
+      style={activeLayout?.aspect ? { aspectRatio: activeLayout.aspect, height: 'auto', maxHeight: '100%' } : undefined}
+    >
       {!n && <div className="hero-fallback" aria-hidden />}
       {slides.map((s, k) => {
         const src = publicUrl('hero-media', s.path)

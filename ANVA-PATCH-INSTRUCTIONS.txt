@@ -1,0 +1,89 @@
+ANVA LUXURY — HERO SLIDER + EMAIL VERIFICATION FIX
+=================================================
+
+This patch contains complete replacement files for the current project.
+It does not modify Supabase database records, migrations, users, products, orders,
+roles, or Storage objects.
+
+FILES TO REPLACE
+----------------
+1) src/components/HeroMedia.tsx
+   Adds finger-swipe navigation on the public hero slider.
+
+2) src/pages/Home.tsx
+   Removes the hero title, description, and button overlay on both desktop and mobile.
+   The hero remains a media-only section.
+
+3) src/styles/mobile.css
+   Removes the mobile text panel and enables touch input on the hero while preserving
+   vertical page scrolling.
+
+4) src/pages/AuthPage.tsx
+   Prevents a newly registered user from bypassing email-code verification if
+   Supabase is configured to auto-confirm email addresses.
+
+5) src/pages/admin/HeroMediaEditor.tsx
+   Replaces an obsolete duplicate component with a compatibility re-export.
+   The actual admin slide editor already exists at:
+   src/pages/admin/editor/HeroMediaPanel.tsx
+   and is used by SiteEditor.tsx. Do not replace that file.
+
+HOW TO APPLY ON WINDOWS
+-----------------------
+1) Make a backup copy of your current `anva` project folder.
+2) Extract this ZIP.
+3) Copy the `src` folder from this ZIP into your existing `anva` folder.
+4) When Windows asks, choose Replace files. Only the five files listed above
+   are included in this patch; all other project files remain untouched.
+5) Open VS Code terminal in the `anva` folder and run:
+
+   npm.cmd install
+   npm.cmd run build
+
+6) If the build succeeds, run:
+
+   npm.cmd run dev
+
+7) Test:
+   - Desktop homepage: hero slides have no text overlay.
+   - Mobile homepage: hero slides have no text overlay.
+   - Mobile: swipe left/right over the hero to change slides.
+   - Admin > Editor > Hero: desktop and mobile slide lists can still be managed.
+   - Registration: new account must enter the email verification code before access.
+
+IMPORTANT: SUPABASE EMAIL CONFIRMATION
+-------------------------------------
+The code requires Supabase email confirmation to be enabled. In Supabase Dashboard:
+Authentication -> Sign In / Providers -> Email:
+- Enable Confirm email.
+- Ensure email OTP/confirmation is enabled.
+
+Then go to Authentication -> Email Templates -> Confirm signup:
+- Use the `{{ .Token }}` template variable to show the 6-digit code.
+- Keep the email confirmation template active.
+
+For a branded sender address and reliable delivery, configure a verified SMTP
+provider under Authentication -> SMTP Settings (menu wording may vary), and use
+a verified sender domain/address. The app code cannot configure SMTP or verify
+a sender domain. Add the ANVA logo to the email template using a publicly
+accessible image URL for the logo.
+
+If Supabase confirmation is disabled, Supabase may create an immediate session.
+The updated page signs that session out and does not allow the user to continue.
+Enable confirmation and SMTP/template settings before testing registration.
+
+SECURITY NOTE
+-------------
+The project ZIP you uploaded included `.env.local`. This patch deliberately does
+not include it. Never upload `.env.local` to GitHub or share it publicly.
+If that file contains a Supabase `service_role` key or any other secret key and
+it was exposed outside your private environment, rotate that secret in Supabase.
+The browser `anon`/publishable key is not a service-role secret, but still keep
+environment files out of public archives.
+
+BUILD VERIFICATION
+------------------
+I could inspect the source files, but dependency installation did not finish in
+this environment, so I cannot claim a successful TypeScript/Vite production
+build. Run `npm.cmd run build` locally and send the first complete error output
+if anything fails.

@@ -74,6 +74,7 @@ html[data-c-header-phone="0"] .nav-phone{display:none}
 .hm-dots{position:absolute;bottom:16px;left:50%;translate:-50% 0;display:flex;gap:8px;z-index:3}
 .hm-dots button{width:8px;height:8px;border-radius:50%;border:0;background:rgba(255,255,255,.5);padding:0}.hm-dots .on{background:#fff;width:22px;border-radius:8px}
 .hero-copy{max-width:var(--hero-textw);color:var(--hero-color);display:flex;flex-direction:column;gap:18px;position:relative;z-index:2}
+@media (min-width:821px){.hero.on-media .hero-copy{display:none!important}}
 .hero-copy h1{font-size:var(--hero-title);font-weight:500;line-height:1.04;text-wrap:balance}
 .hero-copy p{margin:0;font-size:var(--hero-body);line-height:1.55;max-width:46ch}
 .hero-copy .btn-dark{align-self:flex-start}

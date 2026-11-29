@@ -80,11 +80,6 @@ export default function Home({ lang, productId }: { lang: Lang; productId?: stri
       <main>
         <section className="hero on-media" id="top" data-edit="hero">
           <HeroMedia />
-          <div className="hero-copy">
-            {hero.title && <h1>{hero.title}</h1>}
-            {hero.body && <p>{hero.body}</p>}
-            {hero.button && <a className="btn-dark" href={hero.row?.link ?? '#collections'}>{hero.button}</a>}
-          </div>
         </section>
 
         {cats.length > 0 && <section className="sec" id="collections" data-edit="cats">
