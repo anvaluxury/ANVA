@@ -30,7 +30,7 @@ const sortImgs = (a: Img[] = []) => [...a].sort((x, y) => Number(y.is_main) - Nu
 export default function Home({ lang, productId }: { lang: Lang; productId?: string }) {
   const nav = useNavigate(); const loc = useLocation(); const { fmt, suggest } = useMoney(); const fav = useFavs(); const T = (k: HKey) => h(lang, k)
   const { cfg, v, n, text } = useSiteConfig(); const contact = useContact(); const media = useMediaLayouts()
-  const [cats, setCats] = useState<Cat[]>([]); const [prod, setProd] = useState<Prod | null>(null); const [secs, setSecs] = useState<Record<string, Sec>>({})
+  const [cats, setCats] = useState<Cat[]>([]); const [newProducts, setNewProducts] = useState<Prod[]>([]); const [prod, setProd] = useState<Prod | null>(null); const [secs, setSecs] = useState<Record<string, Sec>>({})
   const [img, setImg] = useState(0); const [featuredSecond, setFeaturedSecond] = useState(false); const [loading, setLoading] = useState(true); const promos = usePromos()
 
   useEffect(() => {
@@ -40,9 +40,10 @@ export default function Home({ lang, productId }: { lang: Lang; productId?: stri
     void Promise.all([
       supabase.from('categories').select('id,slug,image_path,category_translations(lang,name)').eq('is_active', true).order('sort_order'),
       supabase.from('products').select('*,product_translations(lang,name,description),product_images(path,sort_order,is_main)').eq('is_featured', true).eq('is_active', true).maybeSingle(),
+      supabase.from('products').select('*,product_translations(lang,name,description),product_images(path,sort_order,is_main)').eq('show_in_new_collection', true).eq('is_active', true).order('sort_order').limit(4),
       supabase.from('homepage_sections').select('*,homepage_translations(lang,title,body,button_label)').eq('is_active', true),
-    ]).then(([c, p, s]) => {
-      setCats((c.data ?? []) as Cat[]); setProd((p.data ?? null) as Prod | null); setImg(0); setFeaturedSecond(false)
+    ]).then(([c, p, np, s]) => {
+      setCats((c.data ?? []) as Cat[]); setProd((p.data ?? null) as Prod | null); setNewProducts((np.data ?? []) as Prod[]); setImg(0); setFeaturedSecond(false)
       setSecs(Object.fromEntries(((s.data ?? []) as Sec[]).map(r => [r.key, r])))
     }).finally(() => setLoading(false))
   }, [lang]) // eslint-disable-line
@@ -83,7 +84,7 @@ export default function Home({ lang, productId }: { lang: Lang; productId?: stri
         </section>
 
         {cats.length > 0 && <section className="sec" id="collections" data-edit="cats">
-          <div className="sec-head"><h2>{t3(lang, 'Զարդեր՝ ըստ Ձեր նախընտրության', 'Украшения на ваш вкус', 'Find pieces to match your style')}</h2><p>{t3(lang, 'Բացահայտեք ANVA LUXURY-ի հավաքածուները', 'Откройте коллекции ANVA LUXURY', 'Explore the ANVA LUXURY collections')}</p></div>
+          <div className="sec-head"><h2>{t3(lang, 'Կատեգորիաներ', 'Категории', 'Categories')}</h2><p>{t3(lang, 'Բացահայտեք ANVA LUXURY-ի հավաքածուները', 'Откройте коллекции ANVA LUXURY', 'Explore the ANVA LUXURY collections')}</p></div>
           <div className="cats">
             {cats.map(c => { const src = storageUrl('category-images', c.image_path); const name = pick(c.category_translations, lang)?.name
               return <Link key={c.id} to={`/${lang}/c/${c.slug}`} className={`cat${src ? '' : ' ph'}`} style={catStyle(c.slug)} onClick={() => track('category_click', { category_id: c.id })}>
@@ -92,23 +93,15 @@ export default function Home({ lang, productId }: { lang: Lang; productId?: stri
         </section>}
 
         <section className="sec feat-wrap" id="featured" data-edit="featured">
-          <div className="sec-head"><h2>{t3(lang, 'Ուշադրության արժանի զարդ', 'Украшение, достойное внимания', 'A piece worth discovering')}</h2></div>
-          <div className="feat">
-            {loading ? <FeaturedSkeleton /> : !prod ? <p className="empty" style={{ gridColumn: '1/-1' }}>{T('empty')}</p> : <>
-              <div className="thumbs">{gallery.slice(0, 5).map((g, i) => <button key={g.path} className={i === img ? 'on' : ''} aria-label={`${i + 1}`} onClick={() => { setImg(i); setFeaturedSecond(false) }}><img loading="lazy" src={storageUrl('product-images', g.path)} alt="" style={mediaStyle(media.get('product-images', g.path))} /></button>)}</div>
-              <div className={`stage${gallery.length > 1 && img === 0 ? ' has-worn-photo' : ''}${featuredSecond ? ' show-worn-photo' : ''}`} onClick={() => { if (gallery.length > 1 && img === 0) setFeaturedSecond(v => !v) }} onKeyDown={ev => { if ((ev.key === 'Enter' || ev.key === ' ') && gallery.length > 1 && img === 0) { ev.preventDefault(); setFeaturedSecond(v => !v) } }} role={gallery.length > 1 && img === 0 ? 'button' : undefined} tabIndex={gallery.length > 1 && img === 0 ? 0 : undefined} aria-label={gallery.length > 1 && img === 0 ? t3(lang, 'Հպեք՝ երկրորդ լուսանկարը տեսնելու համար', 'Нажмите, чтобы увидеть второе фото', 'Tap to view the second photo') : undefined}>
-                {gallery[img] && <img className="featured-photo primary" src={storageUrl('product-images', gallery[img].path)} alt={pt?.name ?? ''} style={mediaStyle(media.get('product-images', gallery[img].path))} />}
-                {img === 0 && gallery[1] && <img className="featured-photo secondary" src={storageUrl('product-images', gallery[1].path)} alt={`${pt?.name ?? ''} — ${t3(lang, 'զարդը մարդու վրա', 'на модели', 'worn view')}`} style={mediaStyle(media.get('product-images', gallery[1].path))} />}
-              </div>
-              <div className="info">
-                <button className={`heart ${fav.has(prod.id) ? 'on' : ''}`} onClick={() => fav.toggle(prod.id)} aria-pressed={fav.has(prod.id)} aria-label={T('favorites')}><Heart size={20} filled={fav.has(prod.id)} /></button>
-                {prod.is_new && <b className="tag">{T('new')}</b>}<h2>{pt?.name}</h2>
-                <div className="price"><strong>{fmt(eff?.price ?? 0)}</strong>{eff && eff.pct > 0 && <><s>{fmt(Number(prod.price_amd))}</s><em>-{eff.pct}%</em></>}</div>
-                <p>{pt?.description}</p>
-                {prod.material && <ul className="facts"><li>{T('q')}<small>{prod.material}{prod.purity ? ` ${prod.purity}` : ''}</small></li></ul>}
-                <div className="order"><span>{T('order')}</span>{(['instagram', 'tiktok', 'phone'] as const).map(k => <button key={k} onClick={() => order(k)} disabled={!contact[k]} aria-label={k}>{k === 'instagram' ? <Instagram size={19} /> : k === 'tiktok' ? <TikTok size={19} /> : <Phone size={19} />}</button>)}</div>
-                <Link className="btn-light" to={`/${lang}/p/${prod.id}`}>{T('details')}</Link>
-              </div></>}
+          <div className="sec-head"><h2>{t3(lang, 'Նոր տեսականի', 'Новая коллекция', 'New Collection')}</h2></div>
+          <div className="new-collection-grid">
+            {loading ? <FeaturedSkeleton /> : !newProducts.length ? <p className="empty" style={{ gridColumn: '1/-1' }}>{T('empty')}</p> : newProducts.slice(0, 4).map(item => {
+              const tr = pick(item.product_translations, lang); const photo = sortImgs(item.product_images)[0]; const price = effective(item, promos)
+              return <Link className="pcard new-collection-card" key={item.id} to={`/${lang}/p/${item.id}`}>
+                <div className="pcard-img">{photo ? <img className="pcard-photo primary" src={storageUrl('product-images', photo.path)} alt={tr?.name ?? ''} loading="lazy" /> : <span className="no-img">ANVA</span>}</div>
+                <div className="pcard-info"><span>{tr?.name}</span><strong>{fmt(price.price)}</strong></div>
+              </Link>
+            })}
           </div>
         </section>
 

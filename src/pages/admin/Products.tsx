@@ -8,7 +8,7 @@ import MediaAdjuster from './MediaAdjuster'
 import ImageEditor from './editor/ImageEditor'
 const LG = ['hy', 'ru', 'en'] as const
 const blank = () => ({ id: uuid(), isNew: true, sku: '', category_id: '', price_amd: '', old_price_amd: '', discount_percent: '0', material: '', purity: '', weight_g: '',
-  status: 'available', is_featured: false, is_new: false, is_active: true, sort_order: '0',
+  status: 'available', is_featured: false, is_new: false, show_in_new_collection: false, show_purity: true, is_active: true, sort_order: '0',
   names: { hy: '', ru: '', en: '' } as Record<string, string>, descs: { hy: '', ru: '', en: '' } as Record<string, string>, images: [] as any[], pending: [] as { file: File; url: string }[] })
 const OK = ['image/jpeg', 'image/png', 'image/webp']; const MAX_MB = 5; const MAX_IMAGES = 30
 const HINT: Record<string, string> = { hy: 'Նկարները կվերբեռնվեն «Պահպանել» սեղմելիս։', ru: 'Фото загрузятся при нажатии «Сохранить».', en: 'Images upload when you click Save.' }
@@ -49,7 +49,8 @@ export default function Products({ T, lang }: Ctx) {
     if (f.price_amd === '' || !Number.isFinite(price) || price < 0) throw new Error(MSG[lang].price)
     if (!Number.isFinite(disc) || disc < 0 || disc > 100) throw new Error(MSG[lang].disc)
     if (f.is_featured) await supabase.from('products').update({ is_featured: false }).eq('is_featured', true).neq('id', f.id)
-    const row = { id: f.id, sku: f.sku.trim() || null, category_id: f.category_id || null, price_amd: price, old_price_amd: num(String(f.old_price_amd)), discount_percent: disc, material: f.material || null, purity: f.purity || null,
+    if (f.show_in_new_collection) { const { count, error: countError } = await supabase.from('products').select('id', { count: 'exact', head: true }).eq('show_in_new_collection', true).eq('is_active', true).neq('id', f.id); if (countError) throw countError; if ((count ?? 0) >= 4) throw new Error('Նոր տեսականիում կարելի է ընտրել առավելագույնը 4 զարդ։') }
+    const row = { id: f.id, sku: f.sku.trim() || null, category_id: f.category_id || null, price_amd: price, old_price_amd: num(String(f.old_price_amd)), discount_percent: disc, material: f.material || null, purity: f.purity || null, show_purity: !!f.show_purity, show_in_new_collection: !!f.show_in_new_collection,
       weight_g: num(String(f.weight_g)), status: f.status, is_featured: f.is_featured, is_new: f.is_new, is_active: f.is_active, sort_order: Number(f.sort_order) || 0, updated_at: new Date().toISOString() }
     const { error } = await supabase.from('products').upsert(row); if (error) throw error
     // Armenian is the source; RU/EN are auto-translated when left empty (manual text is never overwritten)
@@ -110,8 +111,13 @@ export default function Products({ T, lang }: Ctx) {
   }, false)
   const moveImg = (i: number, d: number) => run(async () => { const list = swap<any>(f.images, i, d); await renumber(list); await refreshImgs() }, false)
   const mainImg = (i: number) => run(async () => { const list = toFront<any>(f.images, i); await renumber(list); await refreshImgs() }, false)
-  const toggle = (r: any, k: 'is_active' | 'is_featured') => run(async () => {
+  const toggle = (r: any, k: 'is_active' | 'is_featured' | 'show_in_new_collection' | 'show_purity') => run(async () => {
     if (k === 'is_featured' && !r.is_featured) await supabase.from('products').update({ is_featured: false }).eq('is_featured', true)
+    if (k === 'show_in_new_collection' && !r.show_in_new_collection && r.is_active) {
+      const { count, error: countError } = await supabase.from('products').select('id', { count: 'exact', head: true }).eq('show_in_new_collection', true).eq('is_active', true)
+      if (countError) throw countError
+      if ((count ?? 0) >= 4) throw new Error('Նոր տեսականիում կարելի է ընտրել առավելագույնը 4 զարդ։')
+    }
     const { error } = await supabase.from('products').update({ [k]: !r[k] }).eq('id', r.id); if (error) throw error }, false)
   const del = (r: any) => confirm(T('confirm_del')) && run(async () => {
     const paths = r.product_images.map((i: any) => i.path); if (paths.length) await supabase.storage.from('product-images').remove(paths)
@@ -136,6 +142,8 @@ export default function Products({ T, lang }: Ctx) {
         <label>{T('category')}<select value={f.category_id} onChange={e => set('category_id', e.target.value)}><option value="">{T('none')}</option>{cats.map(c => <option key={c.id} value={c.id}>{cname(c)}</option>)}</select></label>
         <label>{T('material')}<input value={f.material} onChange={e => set('material', e.target.value)} /></label>
         <label>{T('purity')}<input value={f.purity} onChange={e => set('purity', e.target.value)} /></label>
+        <label className="chk"><input type="checkbox" checked={f.show_purity} onChange={e => set('show_purity', e.target.checked)} />{lang === 'hy' ? 'Ցուցադրել հարգը կայքում' : lang === 'ru' ? 'Показывать пробу на сайте' : 'Show purity on website'}</label>
+        <label className="chk"><input type="checkbox" checked={f.show_in_new_collection} onChange={e => set('show_in_new_collection', e.target.checked)} />{lang === 'hy' ? 'Ցուցադրել «Նոր տեսականի» բաժնում (առավելագույնը 4)' : lang === 'ru' ? 'Показывать в «Новинках» (максимум 4)' : 'Show in New Collection (max 4)'}</label>
         <label>{T('weight')}<input type="number" min="0" step="0.01" value={f.weight_g} onChange={e => set('weight_g', e.target.value)} /></label>
         <label>{T('sku')}<input value={f.sku} onChange={e => set('sku', e.target.value)} /></label>
         <label>{T('status')}<select value={f.status} onChange={e => set('status', e.target.value)}>{(['available', 'made_to_order', 'sold_out'] as const).map(s => <option key={s} value={s}>{T(s)}</option>)}</select></label>
@@ -162,7 +170,7 @@ export default function Products({ T, lang }: Ctx) {
     <section className="glass box"><div className="bar"><h3>{T('list')}</h3><input type="search" placeholder={T('search')} value={q} onChange={e => setQ(e.target.value)} /></div>
       <div className="scrollx"><table><tbody>{shown.map(r => { const main = [...r.product_images].sort((a: any, b: any) => (b.is_main - a.is_main) || a.sort_order - b.sort_order)[0]; return <tr key={r.id}>
         <td>{main && <img className="mini" src={publicUrl('product-images', main.path)} alt="" />}</td><td>{nm(r)}</td><td>{Number(r.price_amd).toLocaleString()} ֏</td><td>{r.discount_percent > 0 && <span className="pill-pink">-{Math.round(r.discount_percent)}%</span>}</td><td>{T(r.status)}</td>
-        <td><button title={T('active')} onClick={() => toggle(r, 'is_active')}>{r.is_active ? '●' : '○'}</button><button title={T('featured')} onClick={() => toggle(r, 'is_featured')}>{r.is_featured ? '★' : '☆'}</button>
+        <td><button title={T('active')} onClick={() => toggle(r, 'is_active')}>{r.is_active ? '●' : '○'}</button><button title={T('featured')} onClick={() => toggle(r, 'is_featured')}>{r.is_featured ? '★' : '☆'}</button><button title={lang === 'hy' ? 'Նոր տեսականիում ցուցադրել/թաքցնել' : lang === 'ru' ? 'Показать/скрыть в новинках' : 'Show/hide in New Collection'} onClick={() => toggle(r, 'show_in_new_collection')}>{r.show_in_new_collection ? '💎' : '◇'}</button><button title={lang === 'hy' ? 'Հարգը ցուցադրել/թաքցնել' : lang === 'ru' ? 'Показать/скрыть пробу' : 'Show/hide purity'} onClick={() => toggle(r, 'show_purity')}>{r.show_purity !== false ? '925' : '—'}</button>
           <button title={T('dup')} onClick={() => dup(r)}>⧉</button><button title={T('edit')} onClick={() => { edit(r); scrollTo({ top: 0, behavior: 'smooth' }) }}>✎</button><button className="red" title={T('del')} onClick={() => del(r)}>🗑︎</button></td></tr> })}</tbody></table></div>
       {!shown.length && <p>{T('empty')}</p>}</section></>
 }
