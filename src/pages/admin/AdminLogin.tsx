@@ -108,55 +108,15 @@ export default function AdminLogin({ lang }: { lang: Lang }) {
   }
 
   return (
-    <main
-      className="auth"
-      style={{
-        backgroundImage: `url(${assets.backgrounds.silk})`
-      }}
-    >
+    <main className="auth admin-login-screen">
       <img
-        className="auth-ribbon l"
-        src={assets.chrome.ribbonA}
-        alt=""
-        aria-hidden
-      />
-
-      <img
-        className="auth-ribbon r"
-        src={assets.chrome.ribbonInfinity}
-        alt=""
-        aria-hidden
-      />
-
-      <img
-        className="auth-ring"
-        src={assets.jewelry.ringPave}
-        alt=""
-        aria-hidden
-      />
-
-      <img
-        className="auth-gem g1"
-        src={assets.diamonds.faceted}
-        alt=""
-        aria-hidden
-      />
-
-      <img
-        className="auth-gem g2"
-        src={assets.diamonds.facetedAlt}
-        alt=""
-        aria-hidden
-      />
-
-      <img
-        className="auth-logo"
+        className="auth-logo admin-login-logo"
         src={assets.branding.logo}
         alt="ANVA LUXURY"
       />
 
       <form
-        className="glass auth-panel"
+        className="glass auth-panel admin-login-card"
         onSubmit={submit}
         noValidate
       >
@@ -186,7 +146,7 @@ export default function AdminLogin({ lang }: { lang: Lang }) {
           </p>
         </div>
 
-        <label className="field">
+        <label className="field admin-login-field">
           <span className="ic" aria-hidden>
             ✉
           </span>
@@ -202,7 +162,7 @@ export default function AdminLogin({ lang }: { lang: Lang }) {
           />
         </label>
 
-        <label className="field">
+        <label className="field admin-login-field">
           <span className="ic" aria-hidden>
             🔒
           </span>
@@ -239,7 +199,7 @@ export default function AdminLogin({ lang }: { lang: Lang }) {
         )}
 
         <button
-          className="btn-dark"
+          className="btn-dark admin-login-submit"
           type="submit"
           disabled={busy}
         >

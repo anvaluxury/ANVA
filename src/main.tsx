@@ -30,6 +30,7 @@ import './styles/silver-admin.css'
 import './styles/motion.css'
 import './styles/theme-noir.css'
 import './styles/mobile.css'
+import './styles/admin-login-premium.css'
 
 enforceRemember()
 

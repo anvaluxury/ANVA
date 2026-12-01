@@ -172,18 +172,17 @@ export function SiteFooter({ lang, contact }: { lang: Lang; contact: Contact }) 
       <div className="foot-in">
         <div className="foot-brand">
           <img src={assets.branding.logo} alt="ANVA LUXURY" />
-          <p className="foot-delivery">{lang === 'hy' ? 'Առաքում Երևանում և ՀՀ մարզերում՝ անվճար' : lang === 'ru' ? 'Бесплатная доставка по Еревану и регионам Армении' : 'Free delivery in Yerevan and across Armenia'}</p>
+          <p>{lang === 'hy' ? 'Առաքում Երևանում և ՀՀ մարզերում՝ անվճար' : lang === 'ru' ? 'Бесплатная доставка по Еревану и регионам Армении' : 'Free delivery in Yerevan and across Armenia'}</p>
         </div>
 
         <div>
           <h4>{T('quick')}</h4>
-          <Link to={to('#top')}>{T('home')}</Link>
-          <Link to={to('#collections')}>{lang === 'hy' ? 'Կատեգորիաներ' : lang === 'ru' ? 'Категории' : 'Categories'}</Link>
-          <Link to={to('#featured')}>{lang === 'hy' ? 'Նոր տեսականի' : lang === 'ru' ? 'Новинки' : 'New Collection'}</Link>
+          <Link to={to('#featured')}>{T('shop')}</Link>
+          <Link to={to('#collections')}>{T('collections')}</Link>
         </div>
 
         <div>
-          <h4>{lang === 'hy' ? 'Կապ մեզ հետ' : lang === 'ru' ? 'Свяжитесь с нами' : 'Contact us'}</h4>
+          <h4>{T('follow')}</h4>
 
           {contact.phone && (
             <a className="cline" href={`tel:${tel(contact.phone)}`}>

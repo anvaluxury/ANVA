@@ -73,7 +73,7 @@ export default function ProductModal({ id, lang, onClose: onCloseNow }: { id: st
           <div className="price"><strong>{fmt(price)}</strong>{eff && eff.pct > 0 && <><s>{fmt(Number(p.price_amd))}</s><em>-{eff.pct}%</em></>}</div>
           {!info.unavailable && <small className="base">{Number(p.price_amd).toLocaleString()} AMD</small>}
           <p>{tr?.description}</p>
-          <ul className="facts"><li>{a(lang, 'material')}<small>{p.material ?? '—'}</small></li>{p.show_purity !== false && <li>{a(lang, 'purity')}<small>{p.purity ?? '—'}</small></li>}<li>{a(lang, 'status')}<small>{a(lang, p.status as 'available')}</small></li></ul>
+          <ul className="facts">{p.material && <li>{a(lang, 'material')}<small>{p.material}</small></li>}{p.show_purity !== false && p.purity && <li>{a(lang, 'purity')}<small>{p.purity}</small></li>}<li>{a(lang, 'status')}<small>{a(lang, p.status as 'available')}</small></li></ul>
           <div className="order"><span>{h(lang, 'order')}</span>{(['instagram', 'tiktok', 'phone'] as const).map(k => <button key={k} disabled={!contact[k]} onClick={() => order(k)} aria-label={k}>{k === 'instagram' ? <Instagram size={19} /> : k === 'tiktok' ? <TikTok size={19} /> : <Phone size={19} />}</button>)}</div>
           <ReviewBox id={id} lang={lang} list={rv.list} />
         </div></>}
